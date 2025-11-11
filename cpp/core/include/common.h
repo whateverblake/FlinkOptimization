@@ -52,59 +52,59 @@ std::vector<uint8_t> Base64_decode(const std::string& encoded_string);
 } while (false);
 
 
-#ifdef DEBUG
+// #ifdef DEBUG
+//
+//
+// #define LOG_INTERNAL(cat, msg) do { \
+// std::lock_guard<std::mutex> lock(global_mutex); \
+// auto now = std::chrono::system_clock::now(); \
+// time_t currentTime = std::chrono::system_clock::to_time_t(now); \
+// char timeBuffer[80]; \
+// strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", localtime(&currentTime));     \
+// std::cout <<  "[" << cat << "] [ #" << std::this_thread::get_id() << "] " << \
+// timeBuffer <<  "  :" <<  getFilenameFromPath(__FILE__) << "(@" << __LINE__ << ") " << __PRETTY_FUNCTION__  \
+// <<  ">>>>" <<  msg << std::endl; \
+// std::cout.flush();  \
+// } while (false);
+//
+// /**
+// #define LOG(msg) do { \
+//                         std::lock_guard<std::mutex> lock(global_mutex); \
+//                         auto now = std::chrono::system_clock::now(); \
+//                         time_t currentTime = std::chrono::system_clock::to_time_t(now); \
+//                         char timeBuffer[80];\
+//                         strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", localtime(&currentTime));     \
+//                         std::cout <<  "[ #" << std::this_thread::get_id() << "] " << \
+//                         timeBuffer <<  "  :" << __FILE__ << "(@" << __LINE__ << ") " << __PRETTY_FUNCTION__  \
+//                         << ": " <<  msg << std::endl; \
+//                         std::cout.flush();  \
+//                      } while( false );
+// **/
+//
+// #define LOG(msg)         LOG_TRACE(msg)
+// #define LOG_TRACE(msg)   LOG_INTERNAL("[______TRACE_____]",  msg)
+// #define LOG_PART(msg)     LOG_INTERNAL("[___PARTITION____]", msg)
+// #define LOG_INFO_IMP(msg) LOG_INTERNAL("[____INFO____]", msg)
+// #define LOCK_BEFORE()    LOG_INTERNAL("LOCK", "[LOCK_BEFORE]")
+// #define LOCK_AFTER()    LOG_INTERNAL("LOCK", "[LOCK_AFTER]")
+//
+// #define LOG_PRINTF(fmt, ...) printf("[LOG] " fmt "\n", ##__VA_ARGS__)
+//
+// #define PRINT_HEX(bytebuffer, offset, length) do { \
+//                                                     std::lock_guard<std::mutex> lock(global_mutex); \
+//                                                     std::string hexStr_ = bytesToHex(bytebuffer + offset, length) ; \
+//                                                     auto now = std::chrono::system_clock::now(); \
+//                                                     time_t currentTime = std::chrono::system_clock::to_time_t(now); \
+//                                                     char timeBuffer[80]; \
+//                                                     strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", localtime(&currentTime));     \
+//                                                     std::cout <<  "[ #" << std::this_thread::get_id() << "] " << \
+//                                                     timeBuffer <<  "  :" << __FILE__ << "(@" << __LINE__ << ") " << __PRETTY_FUNCTION__  \
+//                                                     << ": offset " << offset << " sizeInBytes " << length << " Hex Value:  " <<  hexStr_ << std::endl; \
+//                                                     std::cout.flush();  \
+//                                                 }  while (false);
 
 
-#define LOG_INTERNAL(cat, msg) do { \
-std::lock_guard<std::mutex> lock(global_mutex); \
-auto now = std::chrono::system_clock::now(); \
-time_t currentTime = std::chrono::system_clock::to_time_t(now); \
-char timeBuffer[80]; \
-strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", localtime(&currentTime));     \
-std::cout <<  "[" << cat << "] [ #" << std::this_thread::get_id() << "] " << \
-timeBuffer <<  "  :" <<  getFilenameFromPath(__FILE__) << "(@" << __LINE__ << ") " << __PRETTY_FUNCTION__  \
-<<  ">>>>" <<  msg << std::endl; \
-std::cout.flush();  \
-} while (false);
-
-/**
-#define LOG(msg) do { \
-                        std::lock_guard<std::mutex> lock(global_mutex); \
-                        auto now = std::chrono::system_clock::now(); \
-                        time_t currentTime = std::chrono::system_clock::to_time_t(now); \
-                        char timeBuffer[80];\
-                        strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", localtime(&currentTime));     \
-                        std::cout <<  "[ #" << std::this_thread::get_id() << "] " << \
-                        timeBuffer <<  "  :" << __FILE__ << "(@" << __LINE__ << ") " << __PRETTY_FUNCTION__  \
-                        << ": " <<  msg << std::endl; \
-                        std::cout.flush();  \
-                     } while( false );
-**/
-
-#define LOG(msg)         LOG_TRACE(msg)
-#define LOG_TRACE(msg)   LOG_INTERNAL("[______TRACE_____]",  msg)
-#define LOG_PART(msg)     LOG_INTERNAL("[___PARTITION____]", msg)
-#define LOG_INFO_IMP(msg) LOG_INTERNAL("[____INFO____]", msg)
-#define LOCK_BEFORE()    LOG_INTERNAL("LOCK", "[LOCK_BEFORE]")
-#define LOCK_AFTER()    LOG_INTERNAL("LOCK", "[LOCK_AFTER]")
-
-#define LOG_PRINTF(fmt, ...) printf("[LOG] " fmt "\n", ##__VA_ARGS__)
-
-#define PRINT_HEX(bytebuffer, offset, length) do { \
-                                                    std::lock_guard<std::mutex> lock(global_mutex); \
-                                                    std::string hexStr_ = bytesToHex(bytebuffer + offset, length) ; \
-                                                    auto now = std::chrono::system_clock::now(); \
-                                                    time_t currentTime = std::chrono::system_clock::to_time_t(now); \
-                                                    char timeBuffer[80]; \
-                                                    strftime(timeBuffer, sizeof(timeBuffer), "%Y-%m-%d %H:%M:%S", localtime(&currentTime));     \
-                                                    std::cout <<  "[ #" << std::this_thread::get_id() << "] " << \
-                                                    timeBuffer <<  "  :" << __FILE__ << "(@" << __LINE__ << ") " << __PRETTY_FUNCTION__  \
-                                                    << ": offset " << offset << " sizeInBytes " << length << " Hex Value:  " <<  hexStr_ << std::endl; \
-                                                    std::cout.flush();  \
-                                                }  while (false);
-
-
-#else
+// #else
 #define LOG(msg)
 #define LOG_TRACE(msg)
 #define LOG_PART(msg)
@@ -117,7 +117,7 @@ std::cout.flush();  \
 #define LOCK_BEFORE()
 #define LOCK_AFTER()
 
-#endif  // DEBUG
+// #endif  // DEBUG
 
 
 #ifdef DEBUG_MEM
