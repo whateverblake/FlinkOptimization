@@ -18,7 +18,7 @@ target_link_libraries(tnel PRIVATE
         -Wl,--whole-archive basictypes
         -Wl,--whole-archive basicfunctions
         -Wl,--whole-archive thirdlibrary
-        -Wl,--whole-archive kaccgson
+#        -Wl,--whole-archive kaccgson
         -Wl,--whole-archive core
         -Wl,--whole-archive table
         -Wl,--whole-archive runtime

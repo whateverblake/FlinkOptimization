@@ -163,16 +163,17 @@ Array *String::split(const String *patt)
 
 String *String::replaceAll_tune(const std::string &replace) const
 {
-    const auto result = ReplaceAllAcc(inner, replace);
-    return new String(result);
+    const auto regex = std::regex(replace);
+    const std::string res = std::regex_replace(inner, regex, replace);
+    return new String(res);
 }
 
 String *String::replaceAll_tune(const std::string &pattern, const std::string &replace) const
 {
-    if (pattern == "[^A-Za-z0-9_/.]+") {
-        const auto result = ReplaceAllAcc(inner, replace);
-        return new String(result);
-    }
+    // if (pattern == "[^A-Za-z0-9_/.]+") {
+    //     const auto result = ReplaceAllAcc(inner, replace);
+    //     return new String(result);
+    // }
     static const auto regex = std::regex(pattern);
     const std::string res = std::regex_replace(inner, regex, replace);
     return new String(res);

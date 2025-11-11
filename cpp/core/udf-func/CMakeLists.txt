@@ -12,7 +12,8 @@ foreach(SOURCE_FILE ${SOURCES})
 
     # 创建共享库
     add_library(${FILE_NAME} SHARED ${SOURCE_FILE})
-    target_link_libraries(${FILE_NAME} basicfunctions basictypes core KHSEL_ops)
+#    target_link_libraries(${FILE_NAME} basicfunctions basictypes core KHSEL_ops)
+    target_link_libraries(${FILE_NAME} basicfunctions basictypes core)
 
     # 设置库文件的输出目录
     set_target_properties(${FILE_NAME} PROPERTIES
