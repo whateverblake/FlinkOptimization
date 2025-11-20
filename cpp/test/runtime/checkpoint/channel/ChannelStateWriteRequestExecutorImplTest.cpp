@@ -216,9 +216,9 @@ TEST(ChannelStateWriteRequestExecutorImplTest, PriorityRequests) {
     ));
     executor.submit(ChannelStateWriteRequest::completeInput(jvid, 6, 1));
     
-    dispatcher->waitFor(6);
+    dispatcher->waitFor(7);
 
-    EXPECT_EQ(dispatcher->processedRequests.size(), 6);
+    EXPECT_EQ(dispatcher->processedRequests.size(), 7);
     EXPECT_EQ(dispatcher->processedRequests[0], "Register");
     EXPECT_EQ(dispatcher->processedSubtaskIDs[0], 0);
 
