@@ -105,12 +105,77 @@ void CountDistinctFunction::accumulate(RowData *accInput)
     LOG("Accumulate. Count:  " << aggCount << " countIsNull: " << valueIsNull)
 }
 
-void CountDistinctFunction::accumulate(omnistream::VectorBatch *input, const std::vector<int> &indices)
+void CountDistinctFunction::accumulate(omnistream::VectorBatch* input, const std::vector<int>& indices)
 {
+    if (backend == 2) {
+        this->accumulateInRocksDB(input, indices);
+    } else {
+        auto columnData = input->Get(aggIdx);
+        const bool hasFilterCol = hasFilter;
+        const auto filterData = hasFilterCol
+                                    ? reinterpret_cast<omniruntime::vec::Vector<bool>*>(input->Get(filterIndex))
+                                    : nullptr;
+        for (int rowIndex : indices) {
+            bool shouldDoAccumulate = true;
+            if (hasFilterCol) {
+                bool isFilterNull = filterData->IsNull(rowIndex);
+                shouldDoAccumulate = !isFilterNull && filterData->GetValue(rowIndex);
+            }
+            if (!shouldDoAccumulate) continue;
+            bool isFieldNull = columnData->IsNull(rowIndex);
+            long fieldValue;
+            switch (typeId) {
+            case DataTypeId::OMNI_INT: {
+                fieldValue = isFieldNull
+                                 ? -1L
+                                 : dynamic_cast<omniruntime::vec::Vector<int>*>(columnData)->GetValue(rowIndex);
+                break;
+            }
+            case DataTypeId::OMNI_LONG: {
+                fieldValue = isFieldNull
+                                 ? -1L
+                                 : dynamic_cast<omniruntime::vec::Vector<long>*>(columnData)->GetValue(rowIndex);
+                break;
+            }
+            default:
+                LOG("Data type is not supported.");
+                throw std::runtime_error("Data type is not supported.");
+            }
+            std::optional<long> distinctKey = isFieldNull ? std::nullopt : std::optional<long>{fieldValue};
+            std::optional<long> value = distinctMapView->get(distinctKey);
+            long trueValue = value.has_value() ? value.value() : 0L;
+            uint64_t uValue = static_cast<uint64_t>(trueValue);
+            long existed = uValue & (1 << 0);
+            if (existed == 0) {
+                uValue = uValue | (1 << 0);
+                trueValue = static_cast<long>(uValue);
+                if (!isFieldNull) {
+                    if (!valueIsNull) {
+                        aggCount++;
+                    }
+                    else {
+                        aggCount = 1L;
+                        valueIsNull = false;
+                    }
+                }
+                distinctMapView->put(distinctKey, trueValue);
+            }
+        }
+        LOG("Accumulate. Count: " << aggCount << " valueIsNull: " << valueIsNull);
+    }
+}
+
+
+void CountDistinctFunction::accumulateInRocksDB(omnistream::VectorBatch* input, const std::vector<int>& indices)
+{
+    emhash7::HashMap<long, long>* distinctCache = distinctMapView->entries();
+    std::unordered_map<long,long> needUpdateKeys;
+
     auto columnData = input->Get(aggIdx);
     const bool hasFilterCol = hasFilter;
     const auto filterData = hasFilterCol
-        ? reinterpret_cast<omniruntime::vec::Vector<bool> *>(input->Get(filterIndex)) : nullptr;
+                                ? reinterpret_cast<omniruntime::vec::Vector<bool>*>(input->Get(filterIndex))
+                                : nullptr;
     for (int rowIndex : indices) {
         bool shouldDoAccumulate = true;
         if (hasFilterCol) {
@@ -121,42 +186,51 @@ void CountDistinctFunction::accumulate(omnistream::VectorBatch *input, const std
         bool isFieldNull = columnData->IsNull(rowIndex);
         long fieldValue;
         switch (typeId) {
-            case DataTypeId::OMNI_INT: {
-                fieldValue = isFieldNull
-                    ? -1L : dynamic_cast<omniruntime::vec::Vector<int> *>(columnData)->GetValue(rowIndex);
-                break;
-            }
-            case DataTypeId::OMNI_LONG: {
-                fieldValue = isFieldNull
-                    ? -1L : dynamic_cast<omniruntime::vec::Vector<long> *>(columnData)->GetValue(rowIndex);
-                break;
-            }
-            default:
-                LOG("Data type is not supported.");
-                throw std::runtime_error("Data type is not supported.");
+        case DataTypeId::OMNI_INT: {
+            fieldValue = isFieldNull
+                             ? -1L
+                             : dynamic_cast<omniruntime::vec::Vector<int>*>(columnData)->GetValue(rowIndex);
+            break;
+        }
+        case DataTypeId::OMNI_LONG: {
+            fieldValue = isFieldNull
+                             ? -1L
+                             : dynamic_cast<omniruntime::vec::Vector<long>*>(columnData)->GetValue(rowIndex);
+            break;
+        }
+        default:
+            LOG("Data type is not supported.");
+            throw std::runtime_error("Data type is not supported.");
         }
         std::optional<long> distinctKey = isFieldNull ? std::nullopt : std::optional<long>{fieldValue};
-        std::optional<long> value = distinctMapView->get(distinctKey);
-        long trueValue = value.has_value() ? value.value() : 0L;
-        uint64_t uValue = static_cast<uint64_t>(trueValue);
-        long existed = uValue & (1 << 0);
-        if (existed == 0) {
-            uValue = uValue | (1 << 0);
-            trueValue = static_cast<long>(uValue);
-            if (!isFieldNull) {
-                if (!valueIsNull) {
-                    aggCount++;
-                } else {
-                    aggCount = 1L;
-                    valueIsNull = false;
+
+        if (distinctKey.has_value()) {
+            if (distinctCache != nullptr) {
+                if (auto it = distinctCache->find(distinctKey.value()); it != distinctCache->end()) {
+                    continue;
                 }
             }
-            distinctMapView->put(distinctKey, trueValue);
+
+            if (needUpdateKeys.find(distinctKey.value()) != needUpdateKeys.end()) {
+                continue;
+            }
+            needUpdateKeys.emplace(distinctKey.value(), 1L);
         }
+
+        if (!isFieldNull) {
+            if (!valueIsNull) {
+                aggCount++;
+            }
+            else {
+                aggCount = 1L;
+                valueIsNull = false;
+            }
+        }
+        // distinctMapView->put(distinctKey, value);
     }
+    groupKeyToDistinctSetMap.emplace(this->currentGroupKey, std::move(needUpdateKeys));
     LOG("Accumulate. Count: " << aggCount << " valueIsNull: " << valueIsNull);
 }
-
 
 void CountDistinctFunction::retract(RowData *retractInput)
 {
@@ -218,4 +292,16 @@ void CountDistinctFunction::getValue(BinaryRowData *newAggValue)
         newAggValue->setLong(valueIndex, aggCount);
     }
     LOG("Get value: " << aggCount)
+}
+
+void CountDistinctFunction::setCurrentGroupKey(RowData* key)
+{
+    this->currentGroupKey = key;
+}
+
+void CountDistinctFunction::updateInnerState()
+{
+    this->distinctMapView->putByBatch(groupKeyToDistinctSetMap);
+    groupKeyToDistinctSetMap.clear();
+    this->distinctMapView->cleanup();
 }

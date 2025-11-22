@@ -38,6 +38,8 @@
 #include "utils/VectorBatchDeserializationUtils.h"
 #include "utils/VectorBatchSerializationUtils.h"
 #include "state/RocksDbKvStateInfo.h"
+#include "runtime/state/DefaultConfigurableOptionsFactory.h"
+
 
 /* S is the value used in the State,
  * like RowData* for HeapValueState,
@@ -278,8 +280,8 @@ public:
                 putBatch.Put(table,sliceKey,sliceValue);
             }
         }
+        writeOptions.memtable_insert_hint_per_batch = true;
         auto ret = rocksDb->Write(writeOptions, &putBatch);
-
     }
 
     void remove(const N &nameSpace, const UK &userKey)

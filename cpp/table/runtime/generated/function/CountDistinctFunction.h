@@ -42,6 +42,10 @@ public:
     void getValue(BinaryRowData *aggValue) override;
     void cleanup() override {};
     void close() override {};
+    void setCurrentGroupKey(RowData* key) override;
+    void accumulateInRocksDB(omnistream::VectorBatch *input, const std::vector<int> &indices);
+    void updateInnerState();
+
 
 private:
     long aggCount;
@@ -55,6 +59,8 @@ private:
     omniruntime::type::DataTypeId typeId;
     StateDataViewStore *store;
     KeyedStateMapViewWithKeysNullable<VoidNamespace, long, long> *distinctMapView;
+    RowData * currentGroupKey;
+    std::unordered_map<RowData*,std::unordered_map<long,long>> groupKeyToDistinctSetMap;
 };
 
 
