@@ -83,16 +83,16 @@ namespace omnistream {
         ResourceIDPOD producerResourceId = shuffleDescriptor.getStoresLocalResourcesOn();
         channelStatistics->numLocalChannels++;
 
-        if (producerResourceId == this->taskExecutorResourceId) {
-            std::shared_ptr<LocalInputChannel> channel =
-                    std::make_shared<LocalInputChannel>(inputGate, index,
-                                                        shuffleDescriptor.getResultPartitionID(), partitionManager,
-                                                        partitionRequestInitialBackoff, partitionRequestMaxBackoff,
-                                                        std::shared_ptr<SimpleCounter>(),
-                                                        std::shared_ptr<SimpleCounter>());
-            LOG("CREATE A LOCAL INPUT CHANNEL#################################");
-            return channel;
-        } else {
+        // if (producerResourceId == this->taskExecutorResourceId) {
+        //     std::shared_ptr<LocalInputChannel> channel =
+        //             std::make_shared<LocalInputChannel>(inputGate, index,
+        //                                                 shuffleDescriptor.getResultPartitionID(), partitionManager,
+        //                                                 partitionRequestInitialBackoff, partitionRequestMaxBackoff,
+        //                                                 std::shared_ptr<SimpleCounter>(),
+        //                                                 std::shared_ptr<SimpleCounter>());
+        //     LOG("CREATE A LOCAL INPUT CHANNEL#################################");
+        //     return channel;
+        // } else {
             std::shared_ptr<RemoteInputChannel> channel =
                     std::make_shared<RemoteInputChannel>(inputGate, index,
                                                          shuffleDescriptor.getResultPartitionID(), partitionManager,
@@ -102,7 +102,7 @@ namespace omnistream {
                                                          std::shared_ptr<SimpleCounter>());
             LOG("CREATE A REMOTE INPUT CHANNEL#################################");
             return channel;
-        }
+        // }
     }
 
     std::shared_ptr<OmniLocalInputChannel> SingleInputGateFactory::createOriginalInputChannel(
