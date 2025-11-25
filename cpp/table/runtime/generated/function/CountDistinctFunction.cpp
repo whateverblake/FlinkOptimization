@@ -8,10 +8,11 @@
  * MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
  * See the Mulan PSL v2 for more details.
  */
-
+#include <nlohmann/json.hpp>
 #include "CountDistinctFunction.h"
 #include "typeutils/InternalSerializers.h"
 #include "runtime/dataview/PerKeyStateDataViewStore.h"
+using json = nlohmann::json;
 
 bool CountDistinctFunction::equaliser(BinaryRowData *r1, BinaryRowData *r2)
 {
@@ -168,8 +169,17 @@ void CountDistinctFunction::accumulate(omnistream::VectorBatch* input, const std
 
 void CountDistinctFunction::accumulateInRocksDB(omnistream::VectorBatch* input, const std::vector<int>& indices)
 {
-    emhash7::HashMap<long, long>* distinctCache = distinctMapView->entries();
-    std::unordered_map<long,long> needUpdateKeys;
+    std::shared_ptr<json> jsonData = distinctMapView->getInnerMap(stateKey);
+    std::unordered_map<long, long> distinctCache;
+    bool needUpdate = false;
+
+    if (jsonData != nullptr) {
+        for (auto& item : jsonData->items()) {
+            long key = std::stol(item.key()); // convert JSON key string → long
+            long value = item.value().get<long>(); // convert JSON number → long
+            distinctCache.emplace(key, value);
+        }
+    }
 
     auto columnData = input->Get(aggIdx);
     const bool hasFilterCol = hasFilter;
@@ -205,16 +215,11 @@ void CountDistinctFunction::accumulateInRocksDB(omnistream::VectorBatch* input, 
         std::optional<long> distinctKey = isFieldNull ? std::nullopt : std::optional<long>{fieldValue};
 
         if (distinctKey.has_value()) {
-            if (distinctCache != nullptr) {
-                if (auto it = distinctCache->find(distinctKey.value()); it != distinctCache->end()) {
-                    continue;
-                }
-            }
-
-            if (needUpdateKeys.find(distinctKey.value()) != needUpdateKeys.end()) {
+            if (auto it = distinctCache.find(distinctKey.value()); it != distinctCache.end()) {
                 continue;
             }
-            needUpdateKeys.emplace(distinctKey.value(), 1L);
+            distinctCache.emplace(distinctKey.value(), 1L);
+            needUpdate = true;
         }
 
         if (!isFieldNull) {
@@ -226,9 +231,15 @@ void CountDistinctFunction::accumulateInRocksDB(omnistream::VectorBatch* input, 
                 valueIsNull = false;
             }
         }
-        // distinctMapView->put(distinctKey, value);
     }
-    groupKeyToDistinctSetMap.emplace(this->currentGroupKey, std::move(needUpdateKeys));
+    if (needUpdate) {
+        json needUpdateKeysJson = distinctCache;
+        auto dumpedPtr = std::make_shared<std::string>(needUpdateKeysJson.dump());
+
+        keyAndValuesTuples.push_back(std::make_shared<std::tuple<RowData*,long,std::shared_ptr<std::string>>>
+            (std::make_tuple(this->currentGroupKey,stateKey, dumpedPtr)));
+    }
+
     LOG("Accumulate. Count: " << aggCount << " valueIsNull: " << valueIsNull);
 }
 
@@ -301,7 +312,8 @@ void CountDistinctFunction::setCurrentGroupKey(RowData* key)
 
 void CountDistinctFunction::updateInnerState()
 {
-    this->distinctMapView->putByBatch(groupKeyToDistinctSetMap);
-    groupKeyToDistinctSetMap.clear();
+    this->distinctMapView->putByBatch(keyAndValuesTuples);
+    keyAndValuesTuples.clear();
     this->distinctMapView->cleanup();
+
 }

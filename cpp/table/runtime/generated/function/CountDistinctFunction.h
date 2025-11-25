@@ -25,6 +25,7 @@ public:
     {
         hasFilter = filterIndex != -1;
         typeId = LogicalType::flinkTypeToOmniTypeId(inputType);
+        stateKey = (aggIdx << 16) | (filterIndex == -1 ? 0 : filterIndex);
     }
 
     void setWindowSize(int windowSize) override {};
@@ -60,7 +61,10 @@ private:
     StateDataViewStore *store;
     KeyedStateMapViewWithKeysNullable<VoidNamespace, long, long> *distinctMapView;
     RowData * currentGroupKey;
-    std::unordered_map<RowData*,std::unordered_map<long,long>> groupKeyToDistinctSetMap;
+    // std::unordered_map<RowData*,std::unordered_map<long,long>> groupKeyToDistinctSetMap;
+    // std::unordered_map<RowData*,std::shared_ptr<std::string>> groupKeyToDistinctSetMap;
+    std::vector<std::shared_ptr<std::tuple<RowData*,long,std::shared_ptr<std::string>>>> keyAndValuesTuples;
+    long stateKey;
 };
 
 
