@@ -122,7 +122,7 @@ int32_t omnistream::VectorBatchSerializationUtils::calculateVectorSerializableSi
     int32_t vectorHeaderSize =
             sizeof(int32_t) + sizeof(int8_t) + sizeof(int8_t);
 
-    auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(size);
+    auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(size*8);
     totalSize += nullByteSize + vectorHeaderSize;
     int32_t dataSize = 0;
 
@@ -207,7 +207,7 @@ void omnistream::VectorBatchSerializationUtils::serializePrimitiveVector(BaseVec
     int32_t rowCount = baseVector->GetSize();
     serializeVectorBatchHeader(baseVector, buffer, bufferSize);
     auto nullData = UnsafeBaseVector::GetNulls(baseVector);
-    auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCount);
+    auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCount*8);
     auto ret =
             memcpy_s(buffer, bufferSize, nullData, sizeof(bool) * rowCount);
     if (ret != EOK) {
@@ -274,7 +274,7 @@ void omnistream::VectorBatchSerializationUtils::serializeCharVector(BaseVector *
 
     // nullData
     auto nullData = UnsafeBaseVector::GetNulls(baseVector);
-    auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCount);
+    auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCount*8);
     ret = memcpy_s(buffer, bufferSize, nullData, nullByteSize);
     if (ret != EOK) {
         throw std::runtime_error("memcpy_s failed");

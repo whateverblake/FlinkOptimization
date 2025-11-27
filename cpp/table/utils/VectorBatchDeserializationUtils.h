@@ -179,7 +179,7 @@ public:
                                  int32_t size)
     {
         auto nullData = UnsafeBaseVector::GetNulls(baseVector);
-        auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(size);
+        auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(size*8);
         memcpy_s(nullData, sizeof(bool) * size, buffer, sizeof(bool) * size);
         buffer += nullByteSize;
     }
@@ -267,7 +267,7 @@ public:
         memcpy_s(&stringBodySize, sizeof(int32_t), buffer, sizeof(int32_t));
 
         buffer += sizeof(int32_t);
-        auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCnt);
+        auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCnt*8);
         std::shared_ptr<AlignedBuffer<uint8_t>> nullsBuffer =
             std::make_shared<AlignedBuffer<uint8_t>>(nullByteSize);
         memcpy(nullsBuffer->GetBuffer(), buffer,

@@ -203,7 +203,7 @@ public:
     {
         // nullData
         auto nullData = UnsafeBaseVector::GetNulls(baseVector);
-        auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCount);
+        auto nullByteSize = omniruntime::vec::NullsBuffer::CalculateNbytes(rowCount *8);
 
         size_t len = nullByteSize;
         auto ret =
